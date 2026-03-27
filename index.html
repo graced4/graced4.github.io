@@ -3,359 +3,901 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Daily Advance from Uncapped</title>
+<title>Uncapped: Daily Payouts Calculator</title>
 <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700&family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-body {
-  font-family: 'Sora', system-ui, sans-serif;
-  background: #f7f4f2;
-  color: #193a43;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-height: 100vh;
-  padding: 20px;
-}
+  body {
+    font-family: 'Sora', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    background: #f7f4f2;
+    color: #193a43;
+    line-height: 1.5;
+    padding-bottom: 40px;
+  }
 
-.container {
-  width: 552px;
-  height: 300px;
-  background: #fff;
-  border-radius: 16px;
-  overflow: hidden;
-  box-shadow: 0 4px 24px rgba(25,58,67,0.10);
-  position: relative;
-}
+  /* ── Centering wrapper ───────────────────── */
+  .page-wrap {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 12px;
+  }
 
-/* ── Panels (absolute positioned, swap instantly) ── */
-.panel {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  pointer-events: none;
-  display: flex;
-  flex-direction: column;
-}
-.panel.active { opacity: 1; pointer-events: auto; }
+  /* ── Banner — matches LOC header exactly ── */
+  .header-wrap {
+    margin: 8px auto 0;
+    max-width: 1200px;
+    padding: 8px 12px;
+    height: 68px;
+    display: flex;
+    align-items: center;
+  }
+  .header-wrap img { height: 52px; }
 
-/* ── Title card ── */
-.title-card {
-  justify-content: center;
-  align-items: center;
-  padding: 40px 40px;
-  text-align: center;
-}
-.title-card h1 {
-  font-family: 'Commissioner', sans-serif;
-  font-size: 32px;
-  font-weight: 700;
-  color: #193a43;
-  line-height: 1.25;
-  margin-bottom: 12px;
-}
-.title-card .subtitle {
-  font-size: 15px;
-  color: #5a7a84;
-  font-weight: 400;
-}
+  /* ── Page title ─────────────────────────── */
+  h1 {
+    font-family: 'Commissioner', sans-serif;
+    font-size: 40px; font-weight: 700; color: #193a43;
+    margin: 10px auto 12px; padding: 0 12px; max-width: 1200px;
+  }
 
-/* ── Chart panel ── */
-.chart-panel {
-  padding: 0 28px;
-  justify-content: center;
-}
-.step-message {
-  font-size: 13.5px;
-  font-weight: 500;
-  color: #193a43;
-  min-height: 40px;
-  line-height: 1.45;
-  margin-bottom: 10px;
-}
-.step-message .hl { color: #128081; font-weight: 600; }
+  /* ── Hero blurb ─────────────────────────── */
+  .hero {
+    background: #fbfaf9; border-radius: 16px;
+    margin: 6px auto 12px; padding: 16px 12px 16px 18px; max-width: 1200px;
+  }
+  .hero h2 {
+    font-family: 'Commissioner', sans-serif;
+    font-size: 17px; font-weight: 600; margin-bottom: 4px;
+  }
+  .hero p { font-size: 14px; color: #5b6785; }
 
-/* ── Chart ── */
-.chart {
-  display: flex;
-  align-items: flex-end;
-  gap: 3px;
-  height: 160px;
-  border-bottom: 2px solid #e0dbd7;
-}
-.bar-group {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  height: 100%;
-  justify-content: flex-end;
-}
-.bar-stack {
-  width: 100%;
-  border-radius: 3px 3px 0 0;
-  overflow: hidden;
-  position: relative;
-}
-.bar-seg {
-  width: 100%;
-  display: block;
-}
-.seg-payout   { background: #e8b931; }
-.seg-advance  { background: #128081; }
-.seg-deferred { background: #1ab0b0; }
-.seg-remainder{ background: #7cc07c; }
-.day-label {
-  font-size: 9.5px;
-  color: #8a9da4;
-  margin-top: 5px;
-  font-weight: 500;
-}
+  /* ── Main grid — sidebar + chart/summary ── */
+  main {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    gap: 12px;
+    margin: 0 auto 12px;
+    max-width: 1200px;
+  }
+  .right-pane {
+    display: grid;
+    grid-template-columns: 1fr 220px;
+    gap: 12px;
+  }
 
-/* ── Legend ── */
-.legend {
-  display: flex;
-  gap: 14px;
-  justify-content: center;
-  padding: 10px 0 0;
-  flex-wrap: wrap;
-}
-.legend-item {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 10.5px;
-  color: #5a7a84;
-  font-weight: 500;
-}
-.legend-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 2px;
-  flex-shrink: 0;
-}
+  /* ── Panel cards ────────────────────────── */
+  .panel {
+    background: #fff; border-radius: 16px;
+    border: 1px solid #e9edf3; padding: 20px;
+    align-self: start;
+  }
+  .panel-title {
+    font-family: 'Commissioner', sans-serif;
+    font-weight: 700; font-size: 15px;
+    margin-bottom: 16px; color: #193a43;
+  }
 
-/* ── End card ── */
-.end-card {
-  justify-content: center;
-  align-items: center;
-  text-align: center;
-}
-.end-card .logo img {
-  height: 36px;
-  margin-bottom: 10px;
-}
-.end-card .tagline {
-  font-size: 16px;
-  color: #193a43;
-  font-weight: 500;
-}
+  /* ── Form fields (inline: label + input on same row) ── */
+  .field {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; margin-bottom: 10px;
+  }
+  .field label {
+    font-size: 12px; color: #5b6785; font-weight: 500;
+    white-space: nowrap; flex-shrink: 0;
+    display: inline-flex; align-items: center; gap: 4px;
+    position: relative; cursor: default;
+  }
+  .field label .tip-i {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 14px; height: 14px; border-radius: 50%;
+    background: #e9edf3; font-size: 9px; font-weight: 700; color: #5b6785;
+    cursor: help; flex-shrink: 0;
+  }
+  .field label .field-tip {
+    display: none; position: absolute; top: calc(100% + 6px); left: 0;
+    background: #193a43; color: #fff; padding: 8px 12px;
+    border-radius: 8px; font-size: 11px; font-weight: 400;
+    width: 220px; line-height: 1.5; z-index: 20;
+    white-space: normal;
+  }
+  .field label:hover .field-tip { display: block; }
+  .field input, .field select {
+    width: 110px; flex-shrink: 0; padding: 8px 10px;
+    border: 1px solid #e9edf3; border-radius: 10px;
+    font-family: inherit; font-size: 13px; color: #193a43;
+    background: #fff; outline: none; transition: border-color .15s;
+    text-align: right;
+  }
+  .field input:focus, .field select:focus { border-color: #128081; }
+  .section-label {
+    font-size: 11px; font-weight: 600; color: #128081;
+    text-transform: uppercase; letter-spacing: 0.5px;
+    margin-bottom: 6px; margin-top: 2px;
+  }
+  .divider {
+    border: none; border-top: 1px solid #e9edf3; margin: 10px 0;
+  }
+  .info-line {
+    font-size: 11px; color: #5b6785; margin-top: 6px; line-height: 1.55;
+  }
+  .info-line strong { color: #128081; font-weight: 600; }
+
+  /* ── Chart area ─────────────────────────── */
+  .chart-panel {
+    position: relative;
+    display: flex; flex-direction: column;
+    align-self: stretch;
+  }
+  .chart-header {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;
+  }
+  .chart-header .panel-title { margin-bottom: 0; }
+  .chart-tabs { display: flex; gap: 4px; }
+  .chart-tab {
+    padding: 5px 12px; border: 1px solid #e9edf3; border-radius: 8px;
+    background: #fff; font-family: inherit; font-size: 12px; color: #5b6785;
+    cursor: pointer; font-weight: 500; transition: all .15s;
+  }
+  .chart-tab.active { background: #128081; color: #fff; border-color: #128081; }
+  .chart-container { flex: 1; min-height: 0; position: relative; }
+
+  /* ── Summary cards ──────────────────────── */
+  .summary-col { display: flex; flex-direction: column; gap: 8px; padding: 16px; align-self: stretch; }
+  .stat-card {
+    background: #fbfaf9; border-radius: 12px;
+    padding: 10px 14px; text-align: center;
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .stat-card .stat-label {
+    font-size: 12px; color: #5b6785; font-weight: 500; margin-bottom: 3px;
+  }
+  .stat-card .stat-value {
+    font-family: 'Commissioner', sans-serif;
+    font-size: 22px; font-weight: 700; color: #193a43;
+  }
+  .stat-card.highlight { background: rgba(18, 128, 129, 0.08); }
+  .stat-card.highlight .stat-value { color: #128081; }
+
+
+  .tip-wrap {
+    display: inline-flex; align-items: center; gap: 4px;
+    cursor: help; position: relative;
+  }
+  .tip-wrap .tip-i {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 15px; height: 15px; border-radius: 50%;
+    background: #e9edf3; font-size: 10px; font-weight: 700; color: #5b6785;
+  }
+  .tip-wrap .tip-body {
+    display: none; position: absolute; bottom: calc(100% + 8px);
+    left: 50%; transform: translateX(-50%);
+    background: #193a43; color: #fff; padding: 10px 14px;
+    border-radius: 8px; font-size: 12px; font-weight: 400;
+    width: 210px; line-height: 1.5; z-index: 10;
+  }
+  .tip-wrap:hover .tip-body { display: block; }
+
+  /* ── Schedule ───────────────────────────── */
+  .schedule-section {
+    background: #fff; border-radius: 16px;
+    border: 1px solid #e9edf3;
+    margin: 0 auto; max-width: 1200px; padding: 20px 12px;
+  }
+  .schedule-header {
+    display: flex; align-items: center;
+    justify-content: space-between; margin-bottom: 14px;
+  }
+  .schedule-header .panel-title { margin-bottom: 0; }
+  .btn-group { display: flex; gap: 6px; }
+  .btn-toggle {
+    padding: 7px 16px; border: 1px solid #d7dee0; border-radius: 8px;
+    background: #fff; font-family: inherit; font-size: 13px; color: #5b6785;
+    cursor: pointer; font-weight: 500; transition: all .15s;
+  }
+  .btn-toggle.active { background: #128081; color: #fff; border-color: #128081; }
+  .btn-export {
+    padding: 7px 16px; border: 1px solid #d7dee0; border-radius: 8px;
+    background: #fff; font-family: inherit; font-size: 13px; color: #193a43;
+    cursor: pointer; font-weight: 500;
+  }
+  .btn-export:hover { background: #f7f4f2; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead th {
+    text-align: right; padding: 6px 4px; color: #5b6785;
+    font-weight: 700; font-size: 13px;
+    border-bottom: 1px solid #e9edf3; white-space: nowrap;
+  }
+  thead th:first-child { text-align: left; }
+  tbody td {
+    padding: 9px 4px; text-align: right;
+    border-bottom: 1px solid #f3f4f6; white-space: nowrap;
+  }
+  tbody td:first-child { text-align: left; }
+  tbody td.col-sep { text-align: left; }
+  tbody tr:last-child td { border-bottom: none; }
+
+  .badge {
+    display: inline-block; padding: 3px 10px;
+    border-radius: 6px; font-size: 11.5px;
+    font-weight: 600; white-space: nowrap;
+  }
+  .badge-advance { background: rgba(22, 161, 73, 0.12); color: #0d7a3a; }
+  .badge-collection { background: #fce4ec; color: #c62828; }
+  .badge-payout { background: #e3f2fd; color: #1565c0; }
+
+
+  tr.payout-row { background: #f8fffe; }
+  tr.payout-row td { font-weight: 600; }
+
+  /* ── Column separator & header tooltips ── */
+  .col-sep { border-left: 2px solid #e9edf3; }
+  th .th-tip {
+    display: inline-flex; align-items: center; gap: 3px;
+    position: relative; cursor: help;
+  }
+  th .th-tip .tip-i {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 14px; height: 14px; border-radius: 50%;
+    background: #e9edf3; font-size: 9px; font-weight: 700; color: #5b6785;
+    flex-shrink: 0;
+  }
+  th .th-tip .th-tip-body {
+    display: none; position: absolute; bottom: calc(100% + 6px);
+    right: 0; background: #193a43; color: #fff; padding: 8px 12px;
+    border-radius: 8px; font-size: 11px; font-weight: 400;
+    width: 200px; line-height: 1.5; z-index: 20;
+    white-space: normal; text-align: left;
+  }
+  th .th-tip:hover .th-tip-body { display: block; }
+
+  .disclaimer {
+    margin: 16px auto 0; padding: 0 12px; max-width: 1200px;
+    font-size: 12px; color: #8b95a5; line-height: 1.6;
+  }
+
+  @media (max-width: 1100px) {
+    .header-wrap, h1, .hero, main, .schedule-section, .disclaimer { margin-left: 20px; margin-right: 20px; }
+    main { grid-template-columns: 1fr; }
+    .right-pane { grid-template-columns: 1fr; }
+  }
 </style>
 </head>
 <body>
 
-<div class="container">
-
-  <!-- Title -->
-  <div class="panel title-card" id="titleCard">
-    <h1>Get paid today,<br>not in 2 weeks.</h1>
-    <div class="subtitle">Daily Advance from Uncapped</div>
-  </div>
-
-  <!-- Chart -->
-  <div class="panel chart-panel" id="chartPanel">
-    <div class="step-message" id="stepMsg"></div>
-    <div class="chart" id="chart"></div>
-    <div class="legend">
-      <div class="legend-item"><div class="legend-dot" style="background:#e8b931"></div>Marketplace Payout</div>
-      <div class="legend-item"><div class="legend-dot" style="background:#128081"></div>Daily Advance</div>
-      <div class="legend-item"><div class="legend-dot" style="background:#1ab0b0"></div>Deferred Balance Advance</div>
-    </div>
-  </div>
-
-  <!-- End -->
-  <div class="panel end-card" id="endCard">
-    <div class="logo"><img src="https://static.weareuncapped.com/auth0-login-page/logo-uncapped.svg" alt="Uncapped"></div>
-    <div class="tagline">Daily Advance from Uncapped</div>
-  </div>
-
+<div class="header-wrap">
+  <img src="https://static.weareuncapped.com/auth0-login-page/logo-uncapped.svg" alt="Uncapped">
 </div>
 
+<h1>Daily Payouts Calculator</h1>
+
+<section class="hero">
+  <h2>Get paid today, not in two weeks</h2>
+  <p>Receive a lump-sum advance of your unsettled balance on Day 1, plus 80% of each day's net sales going forward.<br>For businesses with deferred payouts, Uncapped advances against both balances — even before the deferred portion releases.</p>
+</section>
+
+<main>
+
+  <section class="panel">
+    <div class="panel-title">Terms</div>
+
+    <div class="section-label">Current Balances</div>
+    <div class="field">
+      <label>Standard Balance <span class="tip-i">?</span>
+        <span class="field-tip">Unsettled sales already in your standard payout balance, available in the next payout.</span>
+      </label>
+      <input type="text" id="standardBalance" value="16,000">
+    </div>
+    <div class="field">
+      <label>Deferred Balance <span class="tip-i">?</span>
+        <span class="field-tip">Unsettled sales held by the marketplace in a deferred reserve. These release into your standard balance after ~7 days.</span>
+      </label>
+      <input type="text" id="deferredBalance" value="8,000">
+    </div>
+    <div class="field">
+      <label>Next Payout Date <span class="tip-i">?</span>
+        <span class="field-tip">When your next marketplace payout is due. Payouts repeat every 14 days.</span>
+      </label>
+      <input type="date" id="nextPayoutDate">
+    </div>
+
+    <hr class="divider">
+    <div class="section-label">Daily Sales</div>
+    <div class="field">
+      <label>Avg Daily Net Sales <span class="tip-i">?</span>
+        <span class="field-tip">Your average daily net revenue after marketplace fees and refunds.</span>
+      </label>
+      <input type="text" id="dailyRevenue" value="2,000">
+    </div>
+    <div class="field">
+      <label>Deferred Sales (%) <span class="tip-i">?</span>
+        <span class="field-tip">Percentage of daily sales the marketplace holds in a deferred reserve before releasing to your standard balance.</span>
+      </label>
+      <input type="number" id="deferredPct" value="40" step="1" min="0" max="100">
+    </div>
+
+    <hr class="divider">
+    <div class="section-label">Product Terms</div>
+    <div class="field">
+      <label>Daily Fee Rate (%) <span class="tip-i">?</span>
+        <span class="field-tip">The daily fee charged on your outstanding advance amount. Fees accrue daily and are collected from your next payout.</span>
+      </label>
+      <input type="number" id="feeRate" value="0.30" step="0.01" min="0">
+    </div>
+    <div class="field">
+      <label>Advance Rate (%) <span class="tip-i">?</span>
+        <span class="field-tip">The percentage of your total eligible balance (standard + deferred) that Uncapped advances to you.</span>
+      </label>
+      <input type="number" id="advanceRate" value="80" step="1" min="0" max="100">
+    </div>
+    <div class="info-line" id="infoLine"></div>
+  </section>
+
+  <section class="right-pane">
+    <div class="panel chart-panel">
+      <div class="chart-header">
+        <div class="panel-title" id="chartTitle">Cumulative Cash Received</div>
+        <div class="chart-tabs">
+          <button class="chart-tab active" data-chart="cashflow" onclick="setChart('cashflow')">Cashflow</button>
+          <button class="chart-tab" data-chart="balance" onclick="setChart('balance')">Balance &amp; Fees</button>
+        </div>
+      </div>
+      <div class="chart-container">
+        <canvas id="chart"></canvas>
+      </div>
+    </div>
+    <div class="panel summary-col" id="summaryCards"></div>
+  </section>
+
+</main>
+
+<section class="schedule-section">
+  <div class="schedule-header">
+    <div class="panel-title">Schedule</div>
+    <div class="btn-group">
+      <button class="btn-toggle active" data-view="detailed" onclick="setView('detailed')">Detailed</button>
+      <button class="btn-toggle" data-view="summary" onclick="setView('summary')">Per&#8209;Payout Summary</button>
+      <button class="btn-export" onclick="exportCSV()">Export CSV</button>
+    </div>
+  </div>
+  <div id="scheduleTable"></div>
+</section>
+
+<p class="disclaimer">
+  This tool models daily fee accrual and balance-based advances for illustration purposes only.
+  Actual advances, fees, and collections are governed by your Master Receivables Purchase Agreement
+  and the applicable Offer. Daily Fees accrue on the Outstanding Advance Amount and are not compounded.
+  When a payout reduces the eligible balance below the current advance, a collection is triggered
+  on the same day for accrued fees plus the principal difference.
+  Advances over weekends may land on the next business day.
+  Deferred balance release timing is approximate; actual release schedules vary by marketplace.
+</p>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-annotation/3.0.1/chartjs-plugin-annotation.min.js"></script>
 <script>
-const DAYS = 18;
-const MAX_H = 156; // fixed max height in px (100% = this)
-const chart = document.getElementById('chart');
-const stepMsg = document.getElementById('stepMsg');
+const $ = id => document.getElementById(id);
+const fmt = n => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtInt = n => n.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+const parseNum = s => parseFloat(String(s).replace(/,/g, '')) || 0;
+function addDays(d, n) { const r = new Date(d); r.setDate(r.getDate() + n); return r; }
+function fmtDate(d) {
+  const m = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return `${String(d.getDate()).padStart(2,'0')}-${m[d.getMonth()]}-${String(d.getFullYear()).slice(-2)}`;
+}
+function fmtDateISO(d) { return d.toISOString().slice(0, 10); }
 
-// Build bars
-const bars = [];
-for (let i = 0; i < DAYS; i++) {
-  const group = document.createElement('div');
-  group.className = 'bar-group';
+const today = new Date(); today.setHours(0,0,0,0);
+const payoutInput = $('nextPayoutDate');
+payoutInput.min = fmtDateISO(addDays(today, 1));
+payoutInput.max = fmtDateISO(addDays(today, 14));
 
-  const stack = document.createElement('div');
-  stack.className = 'bar-stack';
-
-  const remainder = document.createElement('div');
-  remainder.className = 'bar-seg seg-remainder';
-  const payout = document.createElement('div');
-  payout.className = 'bar-seg seg-payout';
-  const deferred = document.createElement('div');
-  deferred.className = 'bar-seg seg-deferred';
-  const advance = document.createElement('div');
-  advance.className = 'bar-seg seg-advance';
-
-  stack.appendChild(remainder);
-  stack.appendChild(payout);
-  stack.appendChild(deferred);
-  stack.appendChild(advance);
-
-  const label = document.createElement('div');
-  label.className = 'day-label';
-  label.textContent = i + 1;
-
-  group.appendChild(stack);
-  group.appendChild(label);
-  chart.appendChild(group);
-
-  bars.push({ stack, advance, deferred, payout, remainder });
+// URL query parameter support — all inputs can be set via URL
+// e.g. ?stdbal=16000&defbal=8000&payout=2026-04-01&revenue=3000&defpct=40&fee=0.30&rate=80
+const urlParams = new URLSearchParams(window.location.search);
+if (urlParams.has('stdbal')) $('standardBalance').value = fmtInt(parseNum(urlParams.get('stdbal')));
+if (urlParams.has('defbal')) $('deferredBalance').value = fmtInt(parseNum(urlParams.get('defbal')));
+if (urlParams.has('revenue')) $('dailyRevenue').value = fmtInt(parseNum(urlParams.get('revenue')));
+if (urlParams.has('defpct')) $('deferredPct').value = urlParams.get('defpct');
+if (urlParams.has('fee')) $('feeRate').value = urlParams.get('fee');
+if (urlParams.has('rate')) $('advanceRate').value = urlParams.get('rate');
+if (urlParams.has('payout')) {
+  const p = urlParams.get('payout');
+  if (p >= payoutInput.min && p <= payoutInput.max) payoutInput.value = p;
+  else payoutInput.value = fmtDateISO(addDays(today, 7));
+} else {
+  payoutInput.value = fmtDateISO(addDays(today, 7));
 }
 
-function setBar(i, advPct, defPct, payPct, remPct) {
-  const b = bars[i];
-  b.advance.style.height  = (advPct / 100 * MAX_H) + 'px';
-  b.deferred.style.height = (defPct / 100 * MAX_H) + 'px';
-  b.payout.style.height   = (payPct / 100 * MAX_H) + 'px';
-  b.remainder.style.height= (remPct / 100 * MAX_H) + 'px';
-}
+const PAYOUT_CYCLE = 14;
+const NUM_CYCLES = 4;
+const PRE_DAYS = 7;
+const DEFERRED_RELEASE_DAYS = 7;
 
-function clearAll() {
-  for (let i = 0; i < DAYS; i++) { st[i] = { a:0, d:0, p:0, r:0 }; }
-  for (let i = 0; i < DAYS; i++) setBar(i, 0, 0, 0, 0);
-  stepMsg.innerHTML = '';
-}
+function buildSchedule() {
+  const dailyRev = parseNum($('dailyRevenue').value);
+  const nextPayout = new Date($('nextPayoutDate').value + 'T00:00:00');
+  const feeRate = (parseFloat($('feeRate').value) || 0) / 100;
+  const advRate = (parseFloat($('advanceRate').value) || 0) / 100;
+  const deferredPct = (parseFloat($('deferredPct').value) || 0) / 100;
+  const initStdBal = parseNum($('standardBalance').value);
+  const initDefBal = parseNum($('deferredBalance').value);
 
-const st = Array.from({ length: DAYS }, () => ({ a:0, d:0, p:0, r:0 }));
-function apply(i) { setBar(i, st[i].a, st[i].d, st[i].p, st[i].r); }
+  const daysToNext = Math.max(1, Math.min(14, Math.round((nextPayout - today) / 86400000)));
+  const totalDays = PAYOUT_CYCLE * NUM_CYCLES;
 
-function showPanel(id) {
-  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-  document.getElementById(id).classList.add('active');
-}
+  // Daily split
+  const dailyStandard = dailyRev * (1 - deferredPct);
+  const dailyDeferred = dailyRev * deferredPct;
 
-function setMsgText(html) {
-  stepMsg.style.opacity = '0';
-  setTimeout(() => { stepMsg.innerHTML = html; stepMsg.style.opacity = '1'; }, 250);
-}
+  // Deferred release queue: each entry is { amount, releaseDay }
+  // Starting deferred balance releases evenly over next 7 days
+  let deferredQueue = [];
+  const dailyRelease = initDefBal / DEFERRED_RELEASE_DAYS;
+  for (let i = 1; i <= DEFERRED_RELEASE_DAYS; i++) {
+    if (dailyRelease > 0) deferredQueue.push({ amount: dailyRelease, releaseDay: i });
+  }
 
-const w = ms => new Promise(r => setTimeout(r, ms));
+  // State
+  let standardEligible = initStdBal;
+  let outstanding = 0, accruedFees = 0;
+  let totalAdvanced = 0, totalCollections = 0;
+  let cumCashDA = 0, cumCashNo = 0;
+  let daysSinceLastPayout = Math.max(0, PAYOUT_CYCLE - daysToNext);
 
-async function tween(duration, stepFn) {
-  const start = performance.now();
-  return new Promise(resolve => {
-    function frame(now) {
-      const t = Math.min(1, (now - start) / duration);
-      stepFn(t);
-      if (t < 1) requestAnimationFrame(frame);
-      else resolve();
+  const preRows = [];
+  for (let d = -PRE_DAYS; d <= 0; d++) {
+    preRows.push({
+      day: d, date: addDays(today, d), advanceToday: 0, feeToday: 0,
+      accruedFees: 0, outstanding: 0, totalBalance: 0,
+      standardEligible: 0, deferredEligible: 0,
+      isPayout: false, payoutAmount: 0, collection: 0,
+      deferredRelease: 0,
+      cumCashDA: 0, cumCashNo: 0, isPreDA: true, isCollectionDay: false,
+    });
+  }
+
+  const rows = [];
+
+  for (let d = 1; d <= totalDays; d++) {
+    const date = addDays(today, d);
+    daysSinceLastPayout++;
+
+    // 1. Deferred releases — move from queue to standard balance
+    let deferredReleaseToday = 0;
+    deferredQueue = deferredQueue.filter(item => {
+      if (item.releaseDay <= d) {
+        deferredReleaseToday += item.amount;
+        return false;
+      }
+      return true;
+    });
+    standardEligible += deferredReleaseToday;
+
+    // 2. Daily sales — std portion to standard, deferred to queue
+    standardEligible += dailyStandard;
+    if (dailyDeferred > 0) {
+      deferredQueue.push({ amount: dailyDeferred, releaseDay: d + DEFERRED_RELEASE_DAYS });
     }
-    requestAnimationFrame(frame);
+    const currentDeferredBal = deferredQueue.reduce((s, item) => s + item.amount, 0);
+
+    // 3. Payout (if due) — takes full standard balance, std → 0
+    let isPayout = false, payoutAmount = 0;
+    if (daysSinceLastPayout >= PAYOUT_CYCLE) {
+      isPayout = true;
+      payoutAmount = standardEligible;
+      cumCashNo += payoutAmount;
+      standardEligible = 0;
+      daysSinceLastPayout = 0;
+    }
+
+    // 4. Closing eligible → target
+    const closingEligible = standardEligible + currentDeferredBal;
+    const target = closingEligible * advRate;
+
+    // 5. Advance or collect — comparing target to opening advance balance
+    let advanceToday = 0, collectionToday = 0;
+    let isCollectionDay = false;
+
+    if (target > outstanding) {
+      // Advance the difference
+      advanceToday = target - outstanding;
+      outstanding = target;
+      totalAdvanced += advanceToday;
+      cumCashDA += advanceToday;
+    } else if (target < outstanding) {
+      // Collect: principal gap + all accrued fees (separate, not waterfall'd)
+      const prinCollection = outstanding - target;
+      const feeCollection = accruedFees;
+      collectionToday = prinCollection + feeCollection;
+      outstanding = target;
+      accruedFees = 0;
+      totalCollections += collectionToday;
+      isCollectionDay = true;
+    }
+
+    // On payout day, merchant receives payout net of collection
+    if (isPayout) {
+      cumCashDA += payoutAmount - collectionToday;
+    }
+
+    // 6. Fee accrues on closing advance balance (§3.2)
+    const feeToday = outstanding * feeRate;
+    accruedFees += feeToday;
+
+    // 7. Total outstanding = advance balance + accrued fees
+    const totalBalance = outstanding + accruedFees;
+
+    rows.push({
+      day: d, date, advanceToday, feeToday, accruedFees, outstanding,
+      totalBalance, standardEligible, deferredEligible: currentDeferredBal,
+      isPayout, payoutAmount,
+      collection: collectionToday, isCollectionDay,
+      deferredRelease: deferredReleaseToday,
+      cumCashDA, cumCashNo, isPreDA: false,
+    });
+  }
+
+  return {
+    preRows, rows, totalAdvanced,
+    totalFees: rows.reduce((s, r) => s + r.feeToday, 0),
+    outstanding, accruedFees, daysToNext,
+    initStdBal, initDefBal, dailyRev, advRate, deferredPct,
+    dailyStandard, dailyDeferred,
+  };
+}
+
+let currentView = 'detailed';
+let currentChart = 'cashflow';
+let chartInstance = null;
+
+function setView(v) {
+  currentView = v;
+  document.querySelectorAll('.btn-toggle').forEach(b => b.classList.toggle('active', b.dataset.view === v));
+  render();
+}
+function setChart(c) {
+  currentChart = c;
+  document.querySelectorAll('.chart-tab').forEach(b => b.classList.toggle('active', b.dataset.chart === c));
+  render();
+}
+
+function render() {
+  const data = buildSchedule();
+  renderInfo(data);
+  renderSummary(data);
+  renderChart(data);
+  renderSchedule(data);
+}
+
+function renderInfo(data) {
+  const totalEligible = data.initStdBal + data.initDefBal;
+  $('infoLine').innerHTML = `
+    Eligible: <strong>$${fmt(totalEligible)}</strong><br>
+    Day 1 advance: <strong>$${fmt(data.rows[0]?.advanceToday || 0)}</strong><br>
+    Daily advance: <strong>$${fmt(data.dailyRev * data.advRate)}</strong><br>
+    <strong>${NUM_CYCLES} cycles</strong> · ${PAYOUT_CYCLE * NUM_CYCLES} days
+  `;
+}
+
+function renderSummary(data) {
+  const feePct = data.totalAdvanced > 0
+    ? (data.totalFees / data.totalAdvanced * 100).toFixed(2) : '0.00';
+  const totalToRepay = data.totalAdvanced + data.totalFees;
+
+  $('summaryCards').innerHTML = `
+    <div class="panel-title" style="margin-bottom:0">Summary (${NUM_CYCLES}-cycles)</div>
+    <div class="stat-card">
+      <div class="stat-label">Total Advanced</div>
+      <div class="stat-value">$${fmt(data.totalAdvanced)}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Total Fees</div>
+      <div class="stat-value">$${fmt(data.totalFees)}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Total to Repay</div>
+      <div class="stat-value">$${fmt(totalToRepay)}</div>
+    </div>
+    <div class="stat-card highlight">
+      <div class="stat-label tip-wrap">
+        Total Fees %
+        <span class="tip-i">?</span>
+        <span class="tip-body">Total fees ÷ total advances over ${NUM_CYCLES} payout cycles. This is the all-in cost of using Daily Payouts.</span>
+      </div>
+      <div class="stat-value">${feePct}%</div>
+    </div>
+  `;
+}
+
+function renderChart(data) {
+  const ctx = $('chart').getContext('2d');
+  if (chartInstance) chartInstance.destroy();
+  if (currentChart === 'cashflow') {
+    $('chartTitle').textContent = 'Cumulative Cash Received';
+    renderCashflowChart(ctx, data);
+  } else {
+    $('chartTitle').textContent = 'Total Balance (inc. Fees)';
+    renderBalanceChart(ctx, data);
+  }
+}
+
+function renderCashflowChart(ctx, data) {
+  const allRows = [...data.preRows, ...data.rows];
+  const labels = allRows.map(r => fmtDate(r.date));
+  const daStartIdx = PRE_DAYS;
+
+  chartInstance = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'With Daily Payouts',
+          data: allRows.map(r => r.cumCashDA),
+          borderColor: '#128081',
+          backgroundColor: 'rgba(18, 128, 129, 0.10)',
+          fill: true, tension: 0.15,
+          pointRadius: 0, pointHoverRadius: 5, borderWidth: 2.5,
+        },
+        {
+          label: 'Without Daily Payouts',
+          data: allRows.map(r => r.cumCashNo),
+          borderColor: '#c0c8d0',
+          fill: false, tension: 0,
+          pointRadius: 0, pointHoverRadius: 5, borderWidth: 2,
+          borderDash: [6, 4],
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: { font: { family: 'Sora', size: 11 }, usePointStyle: true, pointStyle: 'circle', padding: 12 }
+        },
+        tooltip: {
+          backgroundColor: '#193a43',
+          titleFont: { family: 'Sora', size: 12 },
+          bodyFont: { family: 'Sora', size: 12 },
+          padding: 10, cornerRadius: 8,
+          callbacks: {
+            label: c => `${c.dataset.label}: $${fmt(c.parsed.y)}`,
+            afterBody: items => {
+              if (items.length >= 2) {
+                const diff = items[0].parsed.y - items[1].parsed.y;
+                if (diff > 0) return ['\nCash advantage: $' + fmt(diff)];
+              }
+              return [];
+            }
+          }
+        },
+        annotation: {
+          annotations: {
+            daLine: {
+              type: 'line',
+              xMin: daStartIdx, xMax: daStartIdx,
+              borderColor: '#128081', borderWidth: 1.5, borderDash: [4, 4],
+              label: {
+                display: true, content: 'Daily Payout Unlocked',
+                position: 'end', backgroundColor: '#128081', color: '#fff',
+                font: { family: 'Sora', size: 10, weight: '600' },
+                padding: { x: 8, y: 4 }, borderRadius: 4,
+              }
+            }
+          }
+        }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { family: 'Sora', size: 10 }, color: '#5b6785', maxTicksLimit: 10 } },
+        y: { grid: { color: '#f0f0f0' }, ticks: { font: { family: 'Sora', size: 10 }, color: '#5b6785', callback: v => v >= 1000 ? '$' + (v/1000).toFixed(0) + 'k' : '$' + v } }
+      }
+    }
   });
 }
 
-function ease(t) { return 1 - Math.pow(1 - t, 3); }
+function renderBalanceChart(ctx, data) {
+  const allRows = [...data.preRows, ...data.rows];
+  const labels = allRows.map(r => fmtDate(r.date));
+  const daStartIdx = PRE_DAYS;
 
-async function animate() {
-  // Reset everything before showing title — prevents stale frame flash on loop
-  clearAll();
-
-  // ── Title Card ──
-  showPanel('titleCard');
-  await w(3500);
-
-  // ── Chart — set up Step 1 state BEFORE revealing panel ──
-  clearAll();
-  st[13].p = 100;
-  apply(13);
-  stepMsg.innerHTML = 'Your competitors get paid every 14 days. <span class="hl">You don\'t have to.</span>';
-  stepMsg.style.opacity = '1';
-  showPanel('chartPanel');
-  await w(3800);
-
-  // ── Step 2: Unlock 80% — payout shrinks, day 6 advance + deferred grow TOGETHER ──
-  setMsgText('Unlock up to <span class="hl">80% of your payout</span> and <span class="hl">deferred balance</span> today.');
-  await w(600);
-
-  // Simultaneous: payout 100→60, day6 advance 0→40 + deferred 0→20 (supplementary) over 1.8s
-  await tween(1800, t => {
-    const e = ease(t);
-    st[13].p = 100 - 40 * e;
-    apply(13);
-    st[5].a = 40 * e;
-    st[5].d = 20 * e;
-    apply(5);
+  chartInstance = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Outstanding Advance',
+          data: allRows.map(r => r.outstanding),
+          backgroundColor: 'rgba(18, 128, 129, 0.65)',
+          borderWidth: 0, borderRadius: 1, stack: 'stack',
+        },
+        {
+          label: 'Accrued Fees',
+          data: allRows.map(r => r.accruedFees),
+          backgroundColor: 'rgba(232, 145, 12, 0.7)',
+          borderWidth: 0, borderRadius: 1, stack: 'stack',
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: { font: { family: 'Sora', size: 11 }, usePointStyle: true, pointStyle: 'rectRounded', padding: 12 }
+        },
+        tooltip: {
+          backgroundColor: '#193a43',
+          titleFont: { family: 'Sora', size: 12 },
+          bodyFont: { family: 'Sora', size: 12 },
+          padding: 10, cornerRadius: 8,
+          callbacks: {
+            label: c => `${c.dataset.label}: $${fmt(c.parsed.y)}`,
+            afterBody: items => ['\nTotal balance: $' + fmt(items.reduce((s, i) => s + i.parsed.y, 0))]
+          }
+        },
+        annotation: {
+          annotations: {
+            daLine: {
+              type: 'line',
+              xMin: daStartIdx, xMax: daStartIdx,
+              borderColor: '#128081', borderWidth: 1.5, borderDash: [4, 4],
+              label: {
+                display: true, content: 'Daily Payout Unlocked',
+                position: 'end', backgroundColor: '#128081', color: '#fff',
+                font: { family: 'Sora', size: 10, weight: '600' },
+                padding: { x: 8, y: 4 }, borderRadius: 4,
+              }
+            }
+          }
+        }
+      },
+      scales: {
+        x: { grid: { display: false }, stacked: true, ticks: { font: { family: 'Sora', size: 10 }, color: '#5b6785', maxTicksLimit: 10 } },
+        y: { stacked: true, grid: { color: '#f0f0f0' }, ticks: { font: { family: 'Sora', size: 10 }, color: '#5b6785', callback: v => v >= 1000 ? '$' + (v/1000).toFixed(0) + 'k' : '$' + v } }
+      }
+    }
   });
-  await w(3500);
-
-  // ── Step 3: Days 7-13 each grow to 5%, payout shrinks by 5% each ──
-  setMsgText('Continue to receive up to <span class="hl">80% of your net revenue</span> each day of your payout cycle.');
-  await w(600);
-
-  // payout is at 60%. Shrink 5% per day for 7 days (60→25)
-  for (let dayIdx = 6; dayIdx <= 12; dayIdx++) {
-    const prevPay = st[13].p;
-    const targetPay = prevPay - 5;
-    await tween(350, t => {
-      const e = ease(t);
-      st[13].p = prevPay - 5 * e;
-      apply(13);
-      st[dayIdx].a = 4 * e;
-      st[dayIdx].d = 1 * e;
-      apply(dayIdx);
-    });
-    await w(200);
-  }
-  await w(3200);
-
-  // ── Step 4: Payout received — remainder shown ──
-  setMsgText('When your marketplace payout is received, you keep the remainder minus our fees <span class="hl">(1-2%)</span>.');
-  await w(600);
-
-  const remPay = st[13].p;
-  await tween(600, t => {
-    const e = ease(t);
-    st[13].p = remPay * (1 - e);
-    st[13].r = remPay * e;
-    apply(13);
-  });
-  await w(4000);
-
-  // ── Step 5: Days 15-18 grow one by one ──
-  setMsgText('This continues until you tell us to stop. <span class="hl">Anytime.</span>');
-  await w(600);
-
-  for (let dayIdx = 14; dayIdx <= 17; dayIdx++) {
-    await tween(350, t => {
-      const e = ease(t);
-      st[dayIdx].a = 4 * e;
-      st[dayIdx].d = 1 * e;
-      apply(dayIdx);
-    });
-    await w(200);
-  }
-  await w(3500);
-
-  // ── End card ──
-  showPanel('endCard');
-  await w(4000);
-
-  // ── Loop ──
-  animate();
 }
 
-animate();
+function renderSchedule(data) {
+  currentView === 'detailed' ? renderDetailed(data) : renderPayoutSummary(data);
+}
+
+function renderDetailed(data) {
+  let html = `<table>
+    <thead><tr>
+      <th style="text-align:left">Date</th>
+      <th><span class="th-tip">Net Revenue <span class="tip-i">?</span><span class="th-tip-body">Daily net sales generated. Split between standard and deferred balances.</span></span></th>
+      <th><span class="th-tip">Std Balance <span class="tip-i">?</span><span class="th-tip-body">Your standard payout balance — available in the next marketplace payout.</span></span></th>
+      <th><span class="th-tip">Def Balance <span class="tip-i">?</span><span class="th-tip-body">Deferred reserve held by the marketplace. Releases into standard after ~7 days.</span></span></th>
+      <th class="col-sep" style="text-align:left"><span class="th-tip">Event <span class="tip-i">?</span><span class="th-tip-body">What happened on this day — advances, payouts, or collections.</span></span></th>
+      <th><span class="th-tip">Advance <span class="tip-i">?</span><span class="th-tip-body">Daily advance amount paid to you by Uncapped.</span></span></th>
+      <th><span class="th-tip">Daily Fee <span class="tip-i">?</span><span class="th-tip-body">Fee accrued today on the outstanding advance amount.</span></span></th>
+      <th><span class="th-tip">Accrued Fee <span class="tip-i">?</span><span class="th-tip-body">Cumulative unpaid fees due to Uncapped.</span></span></th>
+      <th><span class="th-tip">Collection <span class="tip-i">?</span><span class="th-tip-body">On payout day, if eligible balance × advance rate drops below outstanding, we collect accrued fees plus the principal difference.</span></span></th>
+      <th><span class="th-tip">Total Balance <span class="tip-i">?</span><span class="th-tip-body">Outstanding advance + accrued fees. Total amount to be repaid from future payouts.</span></span></th>
+    </tr></thead><tbody>`;
+
+  for (const r of data.rows) {
+    let event, cls = '';
+    const events = [];
+
+    if (r.isPayout) events.push('<span class="badge badge-payout">Payout Received</span>');
+    if (r.isCollectionDay) events.push('<span class="badge badge-collection">Collection</span>');
+    if (r.day === 1 && r.advanceToday > 0) events.push('<span class="badge badge-advance">Initial Lump Sum</span>');
+    else if (r.advanceToday > 0) events.push('<span class="badge badge-advance">Daily Payout</span>');
+
+    if (events.length === 0) events.push('<span class="badge badge-advance">Accrual</span>');
+    event = events.join(' + ');
+
+    if (r.isCollectionDay || r.isPayout) cls = ' class="payout-row"';
+
+    html += `<tr${cls}>
+      <td>${fmtDate(r.date)}</td>
+      <td>$${fmt(data.dailyRev)}</td>
+      <td>$${fmt(r.standardEligible)}</td>
+      <td>$${fmt(r.deferredEligible)}</td>
+      <td class="col-sep">${event}</td>
+      <td>${r.advanceToday > 0 ? '$' + fmt(r.advanceToday) : '—'}</td>
+      <td>$${fmt(r.feeToday)}</td>
+      <td>$${fmt(r.accruedFees)}</td>
+      <td>${r.collection > 0 ? '$' + fmt(r.collection) : '—'}</td>
+      <td><strong>$${fmt(r.totalBalance)}</strong></td>
+    </tr>`;
+  }
+  html += '</tbody></table>';
+  $('scheduleTable').innerHTML = html;
+}
+
+function renderPayoutSummary(data) {
+  const cycles = [];
+  let cycleRows = [];
+  for (const r of data.rows) {
+    cycleRows.push(r);
+    if (r.isPayout) { cycles.push(cycleRows); cycleRows = []; }
+  }
+  if (cycleRows.length) cycles.push(cycleRows);
+
+  let html = `<table>
+    <thead><tr>
+      <th style="text-align:left">Payout Date</th>
+      <th>Days</th>
+      <th>Total Advanced</th>
+      <th>Fees Accrued</th>
+      <th>Payout Amount</th>
+      <th>Repaid</th>
+      <th>Rollover</th>
+    </tr></thead><tbody>`;
+
+  for (const cycle of cycles) {
+    const last = cycle[cycle.length - 1];
+    const totalAdv = cycle.reduce((s, r) => s + r.advanceToday, 0);
+    const totalFees = cycle.reduce((s, r) => s + r.feeToday, 0);
+    const payoutRow = cycle.find(r => r.isPayout);
+
+    // Collection happens the day after payout (when target < outstanding)
+    const totalCollection = cycle.reduce((s, r) => s + r.collection, 0);
+    let repaid = totalCollection;
+    let rollover = last.totalBalance;
+
+    html += `<tr${last.isPayout ? ' class="payout-row"' : ''}>
+      <td>${last.isPayout ? fmtDate(last.date) : 'Ongoing'}</td>
+      <td>${cycle.length}</td>
+      <td>$${fmt(totalAdv)}</td>
+      <td>$${fmt(totalFees)}</td>
+      <td>${last.isPayout ? '$' + fmt(last.payoutAmount) : '—'}</td>
+      <td>${repaid > 0 ? '$' + fmt(repaid) : '—'}</td>
+      <td><strong>${rollover > 0.01 ? '$' + fmt(rollover) : '$0.00'}</strong></td>
+    </tr>`;
+  }
+  html += '</tbody></table>';
+  $('scheduleTable').innerHTML = html;
+}
+
+function exportCSV() {
+  const data = buildSchedule();
+  const header = 'Date,Net Revenue,Std Balance,Def Balance,Event,Advance,Daily Fee,Accrued Fee,Collection,Total Balance\n';
+  const body = data.rows.map(r => {
+    const events = [];
+    if (r.isPayout) events.push('Payout Received');
+    if (r.isCollectionDay) events.push('Collection');
+    if (r.day === 1 && r.advanceToday > 0) events.push('Initial Lump Sum');
+    else if (r.advanceToday > 0) events.push('Daily Payout');
+    if (events.length === 0) events.push('Accrual');
+    return [fmtDateISO(r.date), data.dailyRev.toFixed(2),
+      r.standardEligible.toFixed(2), r.deferredEligible.toFixed(2),
+      events.join(' + '),
+      r.advanceToday.toFixed(2), r.feeToday.toFixed(2), r.accruedFees.toFixed(2),
+      r.collection.toFixed(2), r.totalBalance.toFixed(2)
+    ].join(',');
+  }).join('\n');
+  const blob = new Blob([header + body], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'daily-payout-schedule.csv';
+  a.click();
+}
+
+// Format currency inputs on blur
+['dailyRevenue', 'standardBalance', 'deferredBalance'].forEach(id => {
+  $(id).addEventListener('blur', function() {
+    const v = parseNum(this.value);
+    if (v > 0) this.value = fmtInt(v);
+  });
+});
+document.querySelectorAll('input, select').forEach(el => {
+  el.addEventListener('input', render);
+  el.addEventListener('change', render);
+});
+
+render();
 </script>
-
 </body>
 </html>
