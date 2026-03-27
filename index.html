@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daily Advance from Uncapped</title>
+<link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700&family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Sora', system-ui, sans-serif;
+  background: #f7f4f2;
+  color: #193a43;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  padding: 20px;
+}
+
+.container {
+  width: 552px;
+  height: 300px;
+  background: #fff;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 4px 24px rgba(25,58,67,0.10);
+  position: relative;
+}
+
+/* ── Panels (absolute positioned, swap instantly) ── */
+.panel {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+}
+.panel.active { opacity: 1; pointer-events: auto; }
+
+/* ── Title card ── */
+.title-card {
+  justify-content: center;
+  align-items: center;
+  padding: 40px 40px;
+  text-align: center;
+}
+.title-card h1 {
+  font-family: 'Commissioner', sans-serif;
+  font-size: 32px;
+  font-weight: 700;
+  color: #193a43;
+  line-height: 1.25;
+  margin-bottom: 12px;
+}
+.title-card .subtitle {
+  font-size: 15px;
+  color: #5a7a84;
+  font-weight: 400;
+}
+
+/* ── Chart panel ── */
+.chart-panel {
+  padding: 0 28px;
+  justify-content: center;
+}
+.step-message {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #193a43;
+  min-height: 40px;
+  line-height: 1.45;
+  margin-bottom: 10px;
+}
+.step-message .hl { color: #128081; font-weight: 600; }
+
+/* ── Chart ── */
+.chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 160px;
+  border-bottom: 2px solid #e0dbd7;
+}
+.bar-group {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+  justify-content: flex-end;
+}
+.bar-stack {
+  width: 100%;
+  border-radius: 3px 3px 0 0;
+  overflow: hidden;
+  position: relative;
+}
+.bar-seg {
+  width: 100%;
+  display: block;
+}
+.seg-payout   { background: #e8b931; }
+.seg-advance  { background: #128081; }
+.seg-deferred { background: #1ab0b0; }
+.seg-remainder{ background: #7cc07c; }
+.day-label {
+  font-size: 9.5px;
+  color: #8a9da4;
+  margin-top: 5px;
+  font-weight: 500;
+}
+
+/* ── Legend ── */
+.legend {
+  display: flex;
+  gap: 14px;
+  justify-content: center;
+  padding: 10px 0 0;
+  flex-wrap: wrap;
+}
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  color: #5a7a84;
+  font-weight: 500;
+}
+.legend-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+/* ── End card ── */
+.end-card {
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+.end-card .logo img {
+  height: 36px;
+  margin-bottom: 10px;
+}
+.end-card .tagline {
+  font-size: 16px;
+  color: #193a43;
+  font-weight: 500;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- Title -->
+  <div class="panel title-card" id="titleCard">
+    <h1>Get paid today,<br>not in 2 weeks.</h1>
+    <div class="subtitle">Daily Advance from Uncapped</div>
+  </div>
+
+  <!-- Chart -->
+  <div class="panel chart-panel" id="chartPanel">
+    <div class="step-message" id="stepMsg"></div>
+    <div class="chart" id="chart"></div>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#e8b931"></div>Marketplace Payout</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#128081"></div>Daily Advance</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#1ab0b0"></div>Deferred Balance Advance</div>
+    </div>
+  </div>
+
+  <!-- End -->
+  <div class="panel end-card" id="endCard">
+    <div class="logo"><img src="https://static.weareuncapped.com/auth0-login-page/logo-uncapped.svg" alt="Uncapped"></div>
+    <div class="tagline">Daily Advance from Uncapped</div>
+  </div>
+
+</div>
+
+<script>
+const DAYS = 18;
+const MAX_H = 156; // fixed max height in px (100% = this)
+const chart = document.getElementById('chart');
+const stepMsg = document.getElementById('stepMsg');
+
+// Build bars
+const bars = [];
+for (let i = 0; i < DAYS; i++) {
+  const group = document.createElement('div');
+  group.className = 'bar-group';
+
+  const stack = document.createElement('div');
+  stack.className = 'bar-stack';
+
+  const remainder = document.createElement('div');
+  remainder.className = 'bar-seg seg-remainder';
+  const payout = document.createElement('div');
+  payout.className = 'bar-seg seg-payout';
+  const deferred = document.createElement('div');
+  deferred.className = 'bar-seg seg-deferred';
+  const advance = document.createElement('div');
+  advance.className = 'bar-seg seg-advance';
+
+  stack.appendChild(remainder);
+  stack.appendChild(payout);
+  stack.appendChild(deferred);
+  stack.appendChild(advance);
+
+  const label = document.createElement('div');
+  label.className = 'day-label';
+  label.textContent = i + 1;
+
+  group.appendChild(stack);
+  group.appendChild(label);
+  chart.appendChild(group);
+
+  bars.push({ stack, advance, deferred, payout, remainder });
+}
+
+function setBar(i, advPct, defPct, payPct, remPct) {
+  const b = bars[i];
+  b.advance.style.height  = (advPct / 100 * MAX_H) + 'px';
+  b.deferred.style.height = (defPct / 100 * MAX_H) + 'px';
+  b.payout.style.height   = (payPct / 100 * MAX_H) + 'px';
+  b.remainder.style.height= (remPct / 100 * MAX_H) + 'px';
+}
+
+function clearAll() {
+  for (let i = 0; i < DAYS; i++) { st[i] = { a:0, d:0, p:0, r:0 }; }
+  for (let i = 0; i < DAYS; i++) setBar(i, 0, 0, 0, 0);
+  stepMsg.innerHTML = '';
+}
+
+const st = Array.from({ length: DAYS }, () => ({ a:0, d:0, p:0, r:0 }));
+function apply(i) { setBar(i, st[i].a, st[i].d, st[i].p, st[i].r); }
+
+function showPanel(id) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function setMsgText(html) {
+  stepMsg.style.opacity = '0';
+  setTimeout(() => { stepMsg.innerHTML = html; stepMsg.style.opacity = '1'; }, 250);
+}
+
+const w = ms => new Promise(r => setTimeout(r, ms));
+
+async function tween(duration, stepFn) {
+  const start = performance.now();
+  return new Promise(resolve => {
+    function frame(now) {
+      const t = Math.min(1, (now - start) / duration);
+      stepFn(t);
+      if (t < 1) requestAnimationFrame(frame);
+      else resolve();
+    }
+    requestAnimationFrame(frame);
+  });
+}
+
+function ease(t) { return 1 - Math.pow(1 - t, 3); }
+
+async function animate() {
+  // Reset everything before showing title — prevents stale frame flash on loop
+  clearAll();
+
+  // ── Title Card ──
+  showPanel('titleCard');
+  await w(3500);
+
+  // ── Chart — set up Step 1 state BEFORE revealing panel ──
+  clearAll();
+  st[13].p = 100;
+  apply(13);
+  stepMsg.innerHTML = 'Your competitors get paid every 14 days. <span class="hl">You don\'t have to.</span>';
+  stepMsg.style.opacity = '1';
+  showPanel('chartPanel');
+  await w(3800);
+
+  // ── Step 2: Unlock 80% — payout shrinks, day 6 advance + deferred grow TOGETHER ──
+  setMsgText('Unlock up to <span class="hl">80% of your payout</span> and <span class="hl">deferred balance</span> today.');
+  await w(600);
+
+  // Simultaneous: payout 100→60, day6 advance 0→40 + deferred 0→20 (supplementary) over 1.8s
+  await tween(1800, t => {
+    const e = ease(t);
+    st[13].p = 100 - 40 * e;
+    apply(13);
+    st[5].a = 40 * e;
+    st[5].d = 20 * e;
+    apply(5);
+  });
+  await w(3500);
+
+  // ── Step 3: Days 7-13 each grow to 5%, payout shrinks by 5% each ──
+  setMsgText('Continue to receive up to <span class="hl">80% of your net revenue</span> each day of your payout cycle.');
+  await w(600);
+
+  // payout is at 60%. Shrink 5% per day for 7 days (60→25)
+  for (let dayIdx = 6; dayIdx <= 12; dayIdx++) {
+    const prevPay = st[13].p;
+    const targetPay = prevPay - 5;
+    await tween(350, t => {
+      const e = ease(t);
+      st[13].p = prevPay - 5 * e;
+      apply(13);
+      st[dayIdx].a = 4 * e;
+      st[dayIdx].d = 1 * e;
+      apply(dayIdx);
+    });
+    await w(200);
+  }
+  await w(3200);
+
+  // ── Step 4: Payout received — remainder shown ──
+  setMsgText('When your marketplace payout is received, you keep the remainder minus our fees <span class="hl">(1-2%)</span>.');
+  await w(600);
+
+  const remPay = st[13].p;
+  await tween(600, t => {
+    const e = ease(t);
+    st[13].p = remPay * (1 - e);
+    st[13].r = remPay * e;
+    apply(13);
+  });
+  await w(4000);
+
+  // ── Step 5: Days 15-18 grow one by one ──
+  setMsgText('This continues until you tell us to stop. <span class="hl">Anytime.</span>');
+  await w(600);
+
+  for (let dayIdx = 14; dayIdx <= 17; dayIdx++) {
+    await tween(350, t => {
+      const e = ease(t);
+      st[dayIdx].a = 4 * e;
+      st[dayIdx].d = 1 * e;
+      apply(dayIdx);
+    });
+    await w(200);
+  }
+  await w(3500);
+
+  // ── End card ──
+  showPanel('endCard');
+  await w(4000);
+
+  // ── Loop ──
+  animate();
+}
+
+animate();
+</script>
+
+</body>
+</html>
